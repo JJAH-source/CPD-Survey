@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CPD Survey">
+<meta name="theme-color" content="#1a56db">
+<title>CPD Pole Survey</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --blue:#1a56db;--blue-light:#e8f0fe;--blue-dark:#1341b5;
+  --green:#0e7c4a;--green-light:#d1fae5;
+  --amber:#b45309;--amber-light:#fef3c7;
+  --red:#b91c1c;--red-light:#fee2e2;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;
+  --gray-400:#9ca3af;--gray-500:#6b7280;--gray-700:#374151;--gray-900:#111827;
+  --radius:10px;--shadow:0 1px 4px rgba(0,0,0,0.12);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--gray-50);color:var(--gray-900);font-size:16px;min-height:100vh}
+.app{max-width:600px;margin:0 auto;padding-bottom:80px}
+
+/* Header */
+.header{background:var(--blue);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+.header-inner{display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:18px;font-weight:700;letter-spacing:-0.3px}
+.header-sub{font-size:12px;opacity:0.8;margin-top:1px}
+.conn-badge{font-size:11px;background:rgba(255,255,255,0.2);padding:4px 10px;border-radius:20px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:#34d399;flex-shrink:0}
+.conn-dot.offline{background:#fbbf24}
+
+/* Nav */
+.nav{display:flex;background:#fff;border-bottom:1px solid var(--gray-200);position:sticky;top:61px;z-index:99}
+.nav-btn{flex:1;padding:12px 4px;font-size:13px;font-weight:600;color:var(--gray-500);background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color 0.15s}
+.nav-btn svg{width:20px;height:20px;stroke-width:2}
+.nav-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* Screens */
+.screen{display:none;padding:16px}
+.screen.active{display:block}
+
+/* Cards */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:12px}
+
+/* Form fields */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--gray-700);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1.5px solid var(--gray-200);border-radius:var(--radius);font-size:15px;font-family:inherit;background:#fff;color:var(--gray-900);appearance:none;-webkit-appearance:none}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,0.12)}
+.field textarea{min-height:80px;resize:vertical;line-height:1.5}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* Toggle buttons */
+.toggle-group{display:flex;gap:8px;flex-wrap:wrap}
+.toggle-btn{padding:9px 14px;border:1.5px solid var(--gray-200);border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;background:#fff;color:var(--gray-500);transition:all 0.15s;flex:1;text-align:center;min-width:80px}
+.toggle-btn.active-good{background:var(--green-light);color:var(--green);border-color:var(--green)}
+.toggle-btn.active-fair{background:var(--amber-light);color:var(--amber);border-color:var(--amber)}
+.toggle-btn.active-poor{background:var(--red-light);color:var(--red);border-color:var(--red)}
+
+/* Defect grid */
+.defect-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.defect-btn{padding:10px 8px;border:1.5px solid var(--gray-200);border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;background:#fff;color:var(--gray-700);text-align:center;transition:all 0.15s;line-height:1.3}
+.defect-btn.selected{background:var(--red-light);color:var(--red);border-color:var(--red)}
+
+/* Rate code rows */
+.rate-row{display:grid;grid-template-columns:1fr 70px;gap:8px;margin-bottom:8px;align-items:center}
+.rate-row select{font-size:13px;padding:9px 10px}
+.rate-row input{font-size:14px;padding:9px 10px;text-align:center}
+.rate-search{width:100%;padding:10px 13px;border:1.5px solid var(--gray-200);border-radius:var(--radius);font-size:14px;margin-bottom:10px;font-family:inherit}
+.rate-search:focus{outline:none;border-color:var(--blue)}
+.rate-section{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:0.07em;margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--gray-100)}
+.rate-section:first-child{border-top:none;margin-top:0;padding-top:0}
+
+/* GPS */
+.gps-row{display:flex;gap:8px;align-items:flex-end}
+.gps-row .field{flex:1;margin-bottom:0}
+.gps-btn{padding:11px 14px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.gps-status{font-size:12px;color:var(--gray-500);margin-top:5px}
+
+/* Photo */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:8px}
+.photo-thumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--gray-200)}
+.photo-add{width:100%;aspect-ratio:1;border:2px dashed var(--gray-300);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--gray-50);color:var(--gray-400);font-size:28px;font-weight:300}
+
+/* Buttons */
+.btn-primary{width:100%;padding:14px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:16px;font-weight:700;cursor:pointer;margin-top:4px}
+.btn-primary:active{background:var(--blue-dark)}
+.btn-secondary{padding:10px 16px;background:var(--gray-100);color:var(--gray-700);border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer}
+.btn-danger{padding:10px 16px;background:var(--red-light);color:var(--red);border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer}
+.btn-success{padding:12px 20px;background:var(--green-light);color:var(--green);border:none;border-radius:var(--radius);font-size:15px;font-weight:700;cursor:pointer;width:100%}
+.btn-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btn-row .btn-secondary{flex:1}
+
+/* Survey cards */
+.survey-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:10px;border-left:4px solid var(--gray-200)}
+.survey-card.p1{border-left-color:var(--red)}
+.survey-card.p2{border-left-color:var(--amber)}
+.survey-card.p3{border-left-color:var(--green)}
+.survey-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.survey-ref{font-size:17px;font-weight:700}
+.survey-type{font-size:13px;color:var(--gray-500);font-weight:400}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:700}
+.badge-p1{background:var(--red-light);color:var(--red)}
+.badge-p2{background:var(--amber-light);color:var(--amber)}
+.badge-p3{background:var(--green-light);color:var(--green)}
+.badge-sync{background:var(--green-light);color:var(--green)}
+.badge-local{background:var(--amber-light);color:var(--amber)}
+.survey-meta{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;font-size:12px;color:var(--gray-500);margin-bottom:8px}
+.survey-meta span{display:flex;align-items:center;gap:3px}
+.survey-rates{font-size:12px;color:var(--gray-500);margin-top:4px;line-height:1.5}
+.survey-notes{font-size:12px;color:var(--gray-500);margin-top:6px;padding-top:6px;border-top:1px solid var(--gray-100);line-height:1.4}
+.card-actions{display:flex;gap:8px;margin-top:10px}
+.card-actions button{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none}
+.btn-sync{background:var(--green-light);color:var(--green)}
+.btn-del{background:var(--red-light);color:var(--red)}
+
+/* Summary stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:#fff;border-radius:var(--radius);padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+.stat-val{font-size:24px;font-weight:800;line-height:1}
+.stat-lbl{font-size:11px;color:var(--gray-500);margin-top:3px;font-weight:600}
+
+/* Filter pills */
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.filter-pill{padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;border:1.5px solid var(--gray-200);background:#fff;color:var(--gray-500);cursor:pointer;white-space:nowrap;flex-shrink:0}
+.filter-pill.active{background:var(--blue-light);color:var(--blue);border-color:var(--blue)}
+
+/* Empty state */
+.empty{text-align:center;padding:48px 20px;color:var(--gray-400)}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty p{font-size:15px}
+
+/* Export card */
+.export-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.export-card h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.export-card p{font-size:13px;color:var(--gray-500);margin-bottom:12px;line-height:1.5}
+
+/* Toast */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--gray-900);color:#fff;padding:10px 20px;border-radius:30px;font-size:14px;font-weight:600;opacity:0;transition:all 0.25s;z-index:999;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Divider */
+.divider{border:none;border-top:1px solid var(--gray-100);margin:14px 0}
+
+input[type=file]{display:none}
+select option[disabled]{color:var(--gray-400)}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <div class="header-inner">
+      <div>
+        <h1>⚡ CPD Pole Survey</h1>
+        <div class="header-sub">Offline-first field tool</div>
+      </div>
+      <div class="conn-badge">
+        <div class="conn-dot" id="connDot"></div>
+        <span id="connText">Checking…</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchTab('survey')" id="tab-survey">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+      New
+    </button>
+    <button class="nav-btn" onclick="switchTab('list')" id="tab-list">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Surveys
+    </button>
+    <button class="nav-btn" onclick="switchTab('export')" id="tab-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+      Export
+    </button>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════════ NEW SURVEY -->
+  <div id="screen-survey" class="screen active">
+
+    <div class="card">
+      <div class="card-title">Pole details</div>
+      <div class="field-row">
+        <div class="field"><label>Pole reference *</label><input id="poleRef" type="text" placeholder="e.g. SA4235" autocomplete="off" autocapitalize="characters"></div>
+        <div class="field"><label>Circuit / feeder</label><input id="circuit" type="text" placeholder="e.g. Merryfields 33kV"></div>
+      </div>
+      <div class="field-row3">
+        <div class="field"><label>Pole type</label>
+          <select id="poleType">
+            <option value="">Select…</option>
+            <option>Intermediate</option><option>Section</option><option>Terminal</option>
+            <option>H-pole</option><option>Tee-off</option><option>Deviation</option>
+          </select>
+        </div>
+        <div class="field"><label>Existing ht (m)</label><input id="poleHeight" type="number" placeholder="11" step="0.5" inputmode="decimal"></div>
+        <div class="field"><label>Proposed ht (m)</label><input id="proposedHeight" type="number" placeholder="13" step="0.5" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label>Priority</label>
+        <select id="priority">
+          <option value="P1">P1 — Urgent</option>
+          <option value="P2" selected>P2 — Planned</option>
+          <option value="P3">P3 — Monitor</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Condition</div>
+      <div class="field">
+        <label>Pole condition</label>
+        <div class="toggle-group">
+          <button class="toggle-btn" id="cond-good" onclick="setCondition('Good')">✓ Good</button>
+          <button class="toggle-btn" id="cond-fair" onclick="setCondition('Fair')">⚠ Fair</button>
+          <button class="toggle-btn" id="cond-poor" onclick="setCondition('Poor')">✕ Poor / Replace</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Defects observed</label>
+        <div class="defect-grid">
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="D">D</button>
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="S">S</button>
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="Woodpecker Damage">Woodpecker damage</button>
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="Pole Top Rot">Pole top rot</button>
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="Cracking">Cracking</button>
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="Rot at Base">Rot at base</button>
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="Off Plumb">Off plumb</button>
+          <button class="defect-btn" onclick="toggleDefect(this)" data-d="Damage">Damage</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Stays complete</label>
+          <select id="staysComplete"><option value="">—</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select>
+        </div>
+        <div class="field"><label>Stay wire only</label>
+          <select id="stayWireOnly"><option value="">—</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Rate codes &amp; quantities</div>
+      <div class="rate-section">Pole replacement (rows 1 &amp; 2)</div>
+      <div id="rateRows-pole"></div>
+      <div class="rate-section">Additional codes (rows 3–8)</div>
+      <input class="rate-search" id="rateSearch" placeholder="🔍 Search code or description…" oninput="filterRates()" autocomplete="off">
+      <div id="rateRows-other"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Site &amp; access</div>
+      <div class="field">
+        <label>GPS coordinates</label>
+        <div class="gps-row">
+          <div class="field"><label style="font-size:11px">Latitude</label><input id="lat" type="text" placeholder="52.1234" inputmode="decimal"></div>
+          <div class="field"><label style="font-size:11px">Longitude</label><input id="lng" type="text" placeholder="1.2345" inputmode="decimal"></div>
+          <button class="gps-btn" onclick="getGPS()">📍 GPS</button>
+        </div>
+        <div class="gps-status" id="gpsStatus"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Access type</label>
+          <select id="access">
+            <option>Open field</option><option>Gated field</option><option>Roadside</option>
+            <option>Wooded</option><option>Private land</option><option>No access</option>
+          </select>
+        </div>
+        <div class="field"><label>Nearest A&amp;E</label><input id="ae" type="text" placeholder="Hospital name"></div>
+      </div>
+      <div class="field"><label>Vegetation clearance</label>
+        <select id="veg"><option value="No">No</option><option value="Minor">Minor — hand tools</option><option value="Major">Major — chainsaw / MEWP</option></select>
+      </div>
+      <div class="field"><label>LV/HV plant</label><input id="lv" type="text" placeholder="e.g. LV spur, transformer, fuse"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Photos</div>
+      <div class="photo-grid" id="photoGrid">
+        <div class="photo-add" onclick="document.getElementById('photoInput').click()">+</div>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(event)">
+    </div>
+
+    <div class="card">
+      <div class="card-title">Surveyor</div>
+      <div class="field"><label>Notes</label><textarea id="notes" placeholder="Access arrangements, hazards, observations…"></textarea></div>
+      <div class="field-row">
+        <div class="field"><label>Surveyor name</label><input id="surveyor" type="text" placeholder="Your name"></div>
+        <div class="field"><label>Date</label><input id="surveyDate" type="date"></div>
+      </div>
+    </div>
+
+    <div style="padding:0 0 8px">
+      <button class="btn-primary" onclick="saveSurvey()">💾 Save survey</button>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn-secondary" onclick="clearForm()">Clear form</button>
+        <button class="btn-secondary" onclick="switchTab('list')">View all surveys</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ SURVEYS LIST -->
+  <div id="screen-list" class="screen">
+    <div class="stats" id="statsGrid"></div>
+    <div class="filters">
+      <button class="filter-pill active" onclick="filterList('all',this)">All</button>
+      <button class="filter-pill" onclick="filterList('P1',this)">P1 Urgent</button>
+      <button class="filter-pill" onclick="filterList('P2',this)">P2 Planned</button>
+      <button class="filter-pill" onclick="filterList('P3',this)">P3 Monitor</button>
+      <button class="filter-pill" onclick="filterList('Poor',this)">Poor condition</button>
+      <button class="filter-pill" onclick="filterList('unsynced',this)">On device</button>
+    </div>
+    <div id="surveyList"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ EXPORT -->
+  <div id="screen-export" class="screen">
+
+    <div class="export-card">
+      <h3>📊 Export JSON</h3>
+      <p>Full data export — use with the <strong>populate_ticksheet.py</strong> script to fill the CPD tick sheet automatically. Email this file to yourself then run the script on your PC.</p>
+      <button class="btn-success" onclick="exportJSON()">⬇ Download JSON</button>
+    </div>
+
+    <div class="export-card">
+      <h3>📋 Export CSV</h3>
+      <p>Opens directly in Excel. All survey data in rows — useful for quick review or manual copy into the tick sheet.</p>
+      <button class="btn-success" onclick="exportCSV()">⬇ Download CSV</button>
+    </div>
+
+    <div class="export-card">
+      <h3>📱 How to use the JSON on your PC</h3>
+      <p>1. Download JSON above and email/WhatsApp it to yourself<br>
+      2. On your PC, put the JSON and <code>populate_ticksheet.py</code> in the same folder as the blank tick sheet<br>
+      3. Run: <code>python populate_ticksheet.py surveys.json output.xlsx</code></p>
+    </div>
+
+    <div class="export-card" style="border:1.5px solid var(--red-light)">
+      <h3 style="color:var(--red)">🗑 Clear all data</h3>
+      <p>Removes all surveys from this device. Export first.</p>
+      <button class="btn-danger" style="width:100%" onclick="clearAll()">Clear device data</button>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ALL_RATES=[
+  {g:'Pole LV — Replacement',c:'DO1.02A',d:'LV Replacement Intermediate (1-4)'},{g:'Pole LV — Replacement',c:'DO1.02AB',d:'LV Replacement Intermediate (5-10)'},{g:'Pole LV — Replacement',c:'DO1.02B',d:'LV Replacement Section (1-4)'},{g:'Pole LV — Replacement',c:'DO1.02BB',d:'LV Replacement Section (5-10)'},{g:'Pole LV — Replacement',c:'DO1.02C',d:'LV Replacement Terminal (1-4)'},{g:'Pole LV — Replacement',c:'DO1.02CB',d:'LV Replacement Terminal (5-10)'},
+  {g:'Pole HV — Replacement',c:'DO2.02A',d:'HV Replacement Intermediate (1-4)'},{g:'Pole HV — Replacement',c:'DO2.02AB',d:'HV Replacement Intermediate (5-10)'},{g:'Pole HV — Replacement',c:'DO2.02B',d:'HV Replacement Section (1-4)'},{g:'Pole HV — Replacement',c:'DO2.02BB',d:'HV Replacement Section (5-10)'},{g:'Pole HV — Replacement',c:'DO2.02C',d:'HV Replacement Terminal (1-4)'},{g:'Pole HV — Replacement',c:'DO2.02CB',d:'HV Replacement Terminal (5-10)'},{g:'Pole HV — Replacement',c:'DO2.02D',d:'HV Replacement H Pole (1-4)'},{g:'Pole HV — Replacement',c:'DO2.02DB',d:'HV Replacement H Pole (5-10)'},{g:'Pole HV — Replacement',c:'DO2.02E',d:'HV Replacement Tee Off (1-4)'},{g:'Pole HV — Replacement',c:'DO2.02EB',d:'HV Replacement Tee Off (5-10)'},{g:'Pole HV — Replacement',c:'DO2.02F',d:'HV Replacement Plant Pole (1-4)'},{g:'Pole HV — Replacement',c:'DO2.02FB',d:'HV Replacement Plant Pole (5-10)'},{g:'Pole HV — Replacement',c:'DO2.02G',d:'HV Replacement Dual Construction (1-4)'},{g:'Pole HV — Replacement',c:'DO2.02GB',d:'HV Replacement Dual Construction (5-10)'},
+  {g:'Pole EHV — Replacement',c:'DO3.02A',d:'EHV Replacement Intermediate (1-4)'},{g:'Pole EHV — Replacement',c:'DO3.02AB',d:'EHV Replacement Intermediate (5-10)'},{g:'Pole EHV — Replacement',c:'DO3.02B',d:'EHV Replacement Section (1-4)'},{g:'Pole EHV — Replacement',c:'DO3.02BB',d:'EHV Replacement Section (5-10)'},{g:'Pole EHV — Replacement',c:'DO3.02C',d:'EHV Replacement Terminal (1-4)'},{g:'Pole EHV — Replacement',c:'DO3.02D',d:'EHV Replacement H Pole (1-4)'},{g:'Pole EHV — Replacement',c:'DO3.02E',d:'EHV Replacement Tee Off (1-4)'},{g:'Pole EHV — Replacement',c:'DO3.02F',d:'EHV Replacement Plant Pole (1-4)'},{g:'Pole EHV — Replacement',c:'DO3.02G',d:'EHV Replacement Dual Circuit (1-4)'},{g:'Pole EHV — Replacement',c:'DO3.02H',d:'EHV Replacement Steel Structure (1-4)'},
+  {g:'Pole HV — Install',c:'DO2.01A',d:'HV Install Intermediate (1-4)'},{g:'Pole HV — Install',c:'DO2.01AB',d:'HV Install Intermediate (5-10)'},{g:'Pole HV — Install',c:'DO2.01B',d:'HV Install Section (1-4)'},{g:'Pole HV — Install',c:'DO2.01BB',d:'HV Install Section (5-10)'},{g:'Pole HV — Install',c:'DO2.01C',d:'HV Install Terminal (1-4)'},{g:'Pole HV — Install',c:'DO2.01D',d:'HV Install H Pole (1-4)'},{g:'Pole HV — Install',c:'DO2.01E',d:'HV Install Tee Off (1-4)'},{g:'Pole HV — Install',c:'DO2.01G',d:'HV Install Dual Construction (1-4)'},
+  {g:'Pole LV — Install',c:'DO1.01A',d:'LV Install Intermediate (1-4)'},{g:'Pole LV — Install',c:'DO1.01AB',d:'LV Install Intermediate (5-10)'},{g:'Pole LV — Install',c:'DO1.01B',d:'LV Install Section (1-4)'},{g:'Pole LV — Install',c:'DO1.01C',d:'LV Install Terminal (1-4)'},
+  {g:'Pole HV — Remove',c:'DO2.03A',d:'HV Remove Intermediate (1-4)'},{g:'Pole HV — Remove',c:'DO2.03B',d:'HV Remove Section (1-4)'},{g:'Pole HV — Remove',c:'DO2.03C',d:'HV Remove Terminal (1-4)'},{g:'Pole HV — Remove',c:'DO2.03D',d:'HV Remove H Pole (1-4)'},{g:'Pole HV — Remove',c:'DO2.03E',d:'HV Remove Tee Off (1-4)'},{g:'Pole HV — Remove',c:'DO2.03F',d:'HV Remove Plant Pole (1-4)'},{g:'Pole HV — Remove',c:'DO2.03G',d:'HV Remove Dual Construction (1-4)'},
+  {g:'Pole LV — Remove',c:'DO1.03A',d:'LV Remove Intermediate (1-4)'},{g:'Pole LV — Remove',c:'DO1.03B',d:'LV Remove Section (1-4)'},{g:'Pole LV — Remove',c:'DO1.03C',d:'LV Remove Terminal (1-4)'},
+  {g:'Conductor HV',c:'DO2.04A',d:'HV Conductor 1Ø New (1-4)'},{g:'Conductor HV',c:'DO2.04AB',d:'HV Conductor 1Ø New (5-10)'},{g:'Conductor HV',c:'DO2.04AC',d:'HV Conductor 1Ø New (11+)'},{g:'Conductor HV',c:'DO2.04C',d:'HV Conductor 1Ø Replace (1-4)'},{g:'Conductor HV',c:'DO2.04CB',d:'HV Conductor 1Ø Replace (5-10)'},{g:'Conductor HV',c:'DO2.04D',d:'HV Conductor 1Ø Remove (1-4)'},{g:'Conductor HV',c:'DO2.05A',d:'HV Conductor 3Ø New (1-4)'},{g:'Conductor HV',c:'DO2.05AB',d:'HV Conductor 3Ø New (5-10)'},{g:'Conductor HV',c:'DO2.05C',d:'HV Conductor 3Ø Replace (1-4)'},{g:'Conductor HV',c:'DO2.05CB',d:'HV Conductor 3Ø Replace (5-10)'},{g:'Conductor HV',c:'DO2.05D',d:'HV Conductor 3Ø Remove (1-4)'},
+  {g:'Conductor LV',c:'DO1.04A',d:'LV Conductor 1Ø New (1-4)'},{g:'Conductor LV',c:'DO1.04AC',d:'LV Conductor 1Ø New (5-10)'},{g:'Conductor LV',c:'DO1.04C',d:'LV Conductor 1Ø Replace (1-4)'},{g:'Conductor LV',c:'DO1.04CC',d:'LV Conductor 1Ø Replace (5-10)'},{g:'Conductor LV',c:'DO1.04D',d:'LV Conductor 1Ø Remove (1-4)'},{g:'Conductor LV',c:'DO1.05A',d:'LV Conductor 3Ø New (1-4)'},{g:'Conductor LV',c:'DO1.05C',d:'LV Conductor 3Ø Replace (1-4)'},{g:'Conductor LV',c:'DO1.05D',d:'LV Conductor 3Ø Remove (1-4)'},
+  {g:'Plant HV — Install',c:'DO2.06A',d:'HV Fuses Install (1-4)'},{g:'Plant HV — Install',c:'DO2.06C',d:'HV Transformer Install (1-4)'},{g:'Plant HV — Install',c:'DO2.06D',d:'HV ABSD Install (1-4)'},{g:'Plant HV — Install',c:'DO2.06DB',d:'HV ABSD Install (5-10)'},{g:'Plant HV — Install',c:'DO2.06F',d:'HV PMR Install (1-4)'},{g:'Plant HV — Install',c:'DO2.06G',d:'HV Surge Divertors Install (1-4)'},{g:'Plant HV — Install',c:'DO2.06H',d:'HV FPI Install (1-4)'},{g:'Plant HV — Install',c:'DO2.06I',d:'HV Pole Term Install (1-4)'},
+  {g:'Plant HV — Replace',c:'DO2.07A',d:'HV Fuses Replace (1-4)'},{g:'Plant HV — Replace',c:'DO2.07C',d:'HV Transformer Replace (1-4)'},{g:'Plant HV — Replace',c:'DO2.07D',d:'HV ABSD Replace (1-4)'},{g:'Plant HV — Replace',c:'DO2.07E',d:'HV ABSD to Hook Replace (1-4)'},{g:'Plant HV — Replace',c:'DO2.07F',d:'HV PMR Replace (1-4)'},{g:'Plant HV — Replace',c:'DO2.07G',d:'HV Surge Divertors Replace (1-4)'},{g:'Plant HV — Replace',c:'DO2.07H',d:'HV FPI Replace (1-4)'},{g:'Plant HV — Replace',c:'DO2.07I',d:'HV Pole Term Replace (1-4)'},
+  {g:'Plant HV — Transfer',c:'DO2.08A',d:'HV Fuses Transfer (1-4)'},{g:'Plant HV — Transfer',c:'DO2.08C',d:'HV Transformer Transfer (1-4)'},{g:'Plant HV — Transfer',c:'DO2.08D',d:'HV ABSD Transfer (1-4)'},{g:'Plant HV — Transfer',c:'DO2.08F',d:'HV PMR Transfer (1-4)'},{g:'Plant HV — Transfer',c:'DO2.08G',d:'HV Surge Divertors Transfer (1-4)'},{g:'Plant HV — Transfer',c:'DO2.08I',d:'HV Pole Term Transfer (1-4)'},
+  {g:'Plant HV — Remove',c:'DO2.09A',d:'HV Fuses Remove (1-4)'},{g:'Plant HV — Remove',c:'DO2.09C',d:'HV Transformer Remove (1-4)'},{g:'Plant HV — Remove',c:'DO2.09D',d:'HV ABSD Remove (1-4)'},{g:'Plant HV — Remove',c:'DO2.09F',d:'HV PMR Remove (1-4)'},{g:'Plant HV — Remove',c:'DO2.09G',d:'HV Surge Divertors Remove (1-4)'},{g:'Plant HV — Remove',c:'DO2.09I',d:'HV Pole Term Remove (1-4)'},
+  {g:'Plant LV',c:'DO1.08A',d:'LV Fuses Install (1-4)'},{g:'Plant LV',c:'DO1.08B',d:'LV Streetlight Install (1-4)'},{g:'Plant LV',c:'DO1.08I',d:'LV Pole Term Install (1-4)'},{g:'Plant LV',c:'DO1.09A',d:'LV Fuses Replace (1-4)'},{g:'Plant LV',c:'DO1.09I',d:'LV Pole Term Replace (1-4)'},{g:'Plant LV',c:'DO1.10I',d:'LV Pole Term Transfer (1-4)'},{g:'Plant LV',c:'DO1.11I',d:'LV Pole Term Remove (1-4)'},
+  {g:'Stays HV',c:'DO2.10A',d:'HV Stay Wire Only Install (1-4)'},{g:'Stays HV',c:'DO2.10AB',d:'HV Stay Wire Only Install (5-10)'},{g:'Stays HV',c:'DO2.10B',d:'HV Additional Stay Wire Install (1-4)'},{g:'Stays HV',c:'DO2.10C',d:'HV Complete Stay Hand Dig Install (1-4)'},{g:'Stays HV',c:'DO2.10E',d:'HV Complete Stay Machine Dig Install (1-4)'},{g:'Stays HV',c:'DO2.10G',d:'HV Complete Stay Duckbill/Helix Install (1-4)'},{g:'Stays HV',c:'DO2.10I',d:'HV Stay Markers Install (1-4)'},{g:'Stays HV',c:'DO2.10J',d:'HV Cattle Guard Install (1-4)'},{g:'Stays HV',c:'DO2.10K',d:'HV Anti-climbing Stay Install (1-4)'},{g:'Stays HV',c:'DO2.11A',d:'HV Stay Wire Only Replace (1-4)'},{g:'Stays HV',c:'DO2.11C',d:'HV Complete Stay Hand Dig Replace (1-4)'},{g:'Stays HV',c:'DO2.12A',d:'HV Stay Wire Only Remove (1-4)'},
+  {g:'Stays LV',c:'DO1.12A',d:'LV Stay Wire Only Install (1-4)'},{g:'Stays LV',c:'DO1.12C',d:'LV Complete Stay Hand Dig Install (1-4)'},{g:'Stays LV',c:'DO1.12E',d:'LV Complete Stay Machine Dig Install (1-4)'},{g:'Stays LV',c:'DO1.12G',d:'LV Complete Stay Duckbill/Helix Install (1-4)'},{g:'Stays LV',c:'DO1.13A',d:'LV Stay Wire Only Replace (1-4)'},{g:'Stays LV',c:'DO1.14A',d:'LV Stay Wire Only Remove (1-4)'},
+  {g:'Poles HV — Accessories',c:'DO2.13A',d:'HV Cable Guard Install (1-4)'},{g:'Poles HV — Accessories',c:'DO2.13B',d:'HV DoD Label Install (1-4)'},{g:'Poles HV — Accessories',c:'DO2.13D',d:'HV Anti-climbing guard Install (1-4)'},{g:'Poles HV — Accessories',c:'DO2.13F',d:'HV Bird Diverters Install (1-4)'},{g:'Poles HV — Accessories',c:'DO2.13G',d:'HV Kicking block Install (1-4)'},{g:'Poles HV — Accessories',c:'DO2.13I',d:'HV Earthing & Bonding Install (1-4)'},{g:'Poles HV — Accessories',c:'DO2.14E',d:'HV Plumb existing pole (1-4)'},{g:'Poles HV — Accessories',c:'DO2.14F',d:'HV Bird Diverters Replace (1-4)'},
+  {g:'Poles LV — Accessories',c:'DO1.15A',d:'LV Cable Guard Install (1-4)'},{g:'Poles LV — Accessories',c:'DO1.15B',d:'LV DoD Label Install (1-4)'},{g:'Poles LV — Accessories',c:'DO1.15D',d:'LV Anti-climbing guard Install (1-4)'},{g:'Poles LV — Accessories',c:'DO1.15H',d:'LV Create section pole (1-4)'},{g:'Poles LV — Accessories',c:'DO1.15I',d:'LV Earthing & Bonding Install (1-4)'},{g:'Poles LV — Accessories',c:'DO1.15J',d:'LV Pole top bracket Install (1-4)'},{g:'Poles LV — Accessories',c:'DO1.16E',d:'LV Plumb existing pole (1-4)'},{g:'Poles LV — Accessories',c:'DO1.16J',d:'LV Pole top bracket Replace (1-4)'},
+  {g:'Services LV',c:'DO1.06A',d:'Services 1Ø Discon/Recon One Off (1-4)'},{g:'Services LV',c:'DO1.06B',d:'Services 1Ø Discon/Recon Additional (1-4)'},{g:'Services LV',c:'DO1.06C',d:'Services 1Ø Complete Service (1-4)'},{g:'Services LV',c:'DO1.06D',d:'Services 1Ø Flight Only (1-4)'},{g:'Services LV',c:'DO1.06E',d:'Services 1Ø Extended (1-4)'},{g:'Services LV',c:'DO1.06F',d:'Services 1Ø Service Box (1-4)'},{g:'Services LV',c:'DO1.07A',d:'Services 3Ø Discon/Recon One Off (1-4)'},{g:'Services LV',c:'DO1.07B',d:'Services 3Ø Discon/Recon Additional (1-4)'},{g:'Services LV',c:'DO1.07C',d:'Services 3Ø Complete Service (1-4)'},{g:'Services LV',c:'DO1.07D',d:'Services 3Ø Flight Only (1-4)'},{g:'Services LV',c:'DO1.07E',d:'Services 3Ø Extended (1-4)'},{g:'Services LV',c:'DO1.07F',d:'Services 3Ø Service Box (1-4)'},
+  {g:'Labour & Plant',c:'DL1.01A',d:'SAP 11kV Normal Time'},{g:'Labour & Plant',c:'DL1.01B',d:'SAP 11kV Outside Normal Time'},{g:'Labour & Plant',c:'DL1.02A',d:'SAP 33kV Normal Time'},{g:'Labour & Plant',c:'DL1.06A',d:'Driver & Tipper/Grab Normal Time'},{g:'Labour & Plant',c:'DL1.07A',d:'Driver & Low Loader Normal Time'},{g:'Labour & Plant',c:'DL1.08A',d:'360 Excavator up to 13t Normal Time'},{g:'Labour & Plant',c:'DL1.09A',d:'360 Excavator above 13t Normal Time'},{g:'Labour & Plant',c:'DL1.14A',d:'OHL team 2-staff 11kV MEWP Normal Time'},{g:'Labour & Plant',c:'DL1.15A',d:'OHL team 4-staff 11kV MEWP Normal Time'},{g:'Labour & Plant',c:'DL1.18A',d:'Vegetation Clearance Normal Time'},{g:'Labour & Plant',c:'DL1.18B',d:'Vegetation Clearance Outside Normal Time'},{g:'Labour & Plant',c:'DL1.19A',d:'Additional Polarity Checks Normal Time'},
+  {g:'Maintenance',c:'DO2.16F',d:'HV Vermin Guards Install'},{g:'Maintenance',c:'DO2.17C',d:'HV FPI Battery Replace'},{g:'Maintenance',c:'DO2.17D',d:'HV PMR Battery Replace'},{g:'Maintenance',c:'DO2.17E',d:'HV PMR Modem Replace'},{g:'Maintenance',c:'DO1.18A',d:'LV Temp Shrouding Install'},{g:'Maintenance',c:'DO1.18B',d:'LV Perm Shrouding Install'},
+  {g:'Shutdown',c:'PO1.01A',d:'Shutdown LV Only'},{g:'Shutdown',c:'PO1.01B',d:'Shutdown 11kV Underground'},{g:'Shutdown',c:'PO1.01C',d:'Shutdown 11kV Overhead'},{g:'Shutdown',c:'PO1.01D',d:'Shutdown 11kV Hybrid'},{g:'Shutdown',c:'PO1.01F',d:'Shutdown 33kV Overhead'},{g:'Shutdown',c:'PO1.01G',d:'Shutdown 33kV Hybrid'},
+  {g:'Traffic Management',c:'DT1.01A',d:'Traffic Lights 3-Way Unmanned per day'},{g:'Traffic Management',c:'DT1.01B',d:'Traffic Lights 4-Way Unmanned per day'},{g:'Traffic Management',c:'DT1.01C',d:'Traffic Lights 2-Way Manned per day'},{g:'Traffic Management',c:'DT1.01E',d:'Traffic Lights 4-Way Manned per day'},{g:'Traffic Management',c:'DT1.01F',d:'Traffic Management costs (£ value)'},
+  {g:'Inspection / Carding',c:'DI1.01B',d:'Full Inspection LV Pole'},{g:'Inspection / Carding',c:'DI1.02B',d:'Full Inspection HV Pole'},{g:'Inspection / Carding',c:'WM1.01',d:'Recover survey cost if works cancelled'},{g:'Inspection / Carding',c:'PO1.03A',d:'Letters shutdown area 1-5 customers'},{g:'Inspection / Carding',c:'PO1.03C',d:'Letters shutdown area 11-20 customers'},{g:'Inspection / Carding',c:'PO1.03E',d:'Letters shutdown area 50+ customers'}
+];
+
+const POLE_CODES = ALL_RATES.filter(r=>r.g.includes('Replacement'));
+const OTHER_CODES = ALL_RATES.filter(r=>!r.g.includes('Replacement'));
+
+let surveys=[],currentPhotos=[],selectedDefects=[],selectedCondition='',currentFilter='all';
+
+function buildRateRows(){
+  // Pole replacement rows (1 & 2)
+  const poleContainer=document.getElementById('rateRows-pole');
+  let html='';
+  for(let i=0;i<2;i++){
+    html+=`<div class="rate-row">
+      <select id="rc_pole_${i}"><option value="">Select replacement code…</option>`;
+    let lg='';
+    POLE_CODES.forEach(r=>{if(r.g!==lg){html+=`<optgroup label="${r.g}">`;lg=r.g;}html+=`<option value="${r.c}">${r.c} — ${r.d}</option>`;});
+    html+=`</select><input id="rq_pole_${i}" type="number" min="0" max="99" placeholder="Qty" inputmode="numeric"></div>`;
+  }
+  poleContainer.innerHTML=html;
+
+  // Other rate rows (3–8)
+  const otherContainer=document.getElementById('rateRows-other');
+  html='';
+  for(let i=0;i<6;i++){
+    html+=`<div class="rate-row"><select id="rc_other_${i}"><option value="">Select rate code…</option>`;
+    let lg='';
+    OTHER_CODES.forEach(r=>{if(r.g!==lg){html+=`<optgroup label="${r.g}">`;lg=r.g;}html+=`<option value="${r.c}">${r.c} — ${r.d}</option>`;});
+    html+=`</select><input id="rq_other_${i}" type="number" min="0" max="99" placeholder="Qty" inputmode="numeric"></div>`;
+  }
+  otherContainer.innerHTML=html;
+}
+
+function filterRates(){
+  const q=document.getElementById('rateSearch').value.toLowerCase().trim();
+  for(let i=0;i<6;i++){
+    const sel=document.getElementById(`rc_other_${i}`);if(!sel)continue;
+    const cur=sel.value;
+    sel.innerHTML=`<option value="">Select rate code…</option>`;
+    let lg='';
+    OTHER_CODES.forEach(r=>{
+      if(!q||r.c.toLowerCase().includes(q)||r.d.toLowerCase().includes(q)||r.g.toLowerCase().includes(q)){
+        if(r.g!==lg){sel.innerHTML+=`<optgroup label="${r.g}">`;lg=r.g;}
+        sel.innerHTML+=`<option value="${r.c}"${r.c===cur?' selected':''}>${r.c} — ${r.d}</option>`;
+      }
+    });
+    if(cur)sel.value=cur;
+  }
+}
+
+function init(){
+  buildRateRows();
+  const raw=localStorage.getItem('cpd_surveys');
+  surveys=raw?JSON.parse(raw):[];
+  document.getElementById('surveyDate').value=new Date().toISOString().split('T')[0];
+  checkConn();setInterval(checkConn,8000);
+  renderList();renderStats();
+}
+
+function checkConn(){
+  const on=navigator.onLine;
+  document.getElementById('connDot').className='conn-dot'+(on?'':' offline');
+  document.getElementById('connText').textContent=on?'Online':'Offline';
+}
+
+function switchTab(t){
+  ['survey','list','export'].forEach(s=>{
+    document.getElementById('screen-'+s).classList.toggle('active',s===t);
+    document.getElementById('tab-'+s).classList.toggle('active',s===t);
+  });
+  if(t==='list'){renderList();renderStats();}
+}
+
+function setCondition(c){
+  selectedCondition=c;
+  document.getElementById('cond-good').className='toggle-btn'+(c==='Good'?' active-good':'');
+  document.getElementById('cond-fair').className='toggle-btn'+(c==='Fair'?' active-fair':'');
+  document.getElementById('cond-poor').className='toggle-btn'+(c==='Poor'?' active-poor':'');
+}
+
+function toggleDefect(btn){
+  const d=btn.dataset.d;
+  if(selectedDefects.includes(d)){selectedDefects=selectedDefects.filter(x=>x!==d);btn.classList.remove('selected');}
+  else{selectedDefects.push(d);btn.classList.add('selected');}
+}
+
+function getGPS(){
+  const st=document.getElementById('gpsStatus');
+  st.textContent='Acquiring GPS…';st.style.color='';
+  if(!navigator.geolocation){st.textContent='GPS not available on this device';return;}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    document.getElementById('lat').value=pos.coords.latitude.toFixed(6);
+    document.getElementById('lng').value=pos.coords.longitude.toFixed(6);
+    const acc=Math.round(pos.coords.accuracy);
+    st.textContent='✓ GPS locked — accuracy ±'+acc+'m';
+    st.style.color=acc<20?'var(--green)':'var(--amber)';
+  },err=>{st.textContent='GPS error: '+err.message;st.style.color='var(--red)';},{enableHighAccuracy:true,timeout:15000});
+}
+
+function handlePhotos(e){
+  Array.from(e.target.files).forEach(f=>{
+    const r=new FileReader();
+    r.onload=ev=>{currentPhotos.push({name:f.name,data:ev.target.result});renderPhotoGrid();};
+    r.readAsDataURL(f);
+  });
+}
+
+function renderPhotoGrid(){
+  const g=document.getElementById('photoGrid');
+  const imgs=currentPhotos.map((p,i)=>`<div style="position:relative"><img class="photo-thumb" src="${p.data}" alt="Photo ${i+1}"><button onclick="removePhoto(${i})" style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.6);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;line-height:1">×</button></div>`).join('');
+  g.innerHTML=imgs+`<div class="photo-add" onclick="document.getElementById('photoInput').click()">+</div>`;
+}
+function removePhoto(i){currentPhotos.splice(i,1);renderPhotoGrid();}
+
+function v(id){const el=document.getElementById(id);return el?el.value.trim():'';}
+
+function collectRates(){
+  const rates=[];
+  for(let i=0;i<2;i++){const c=v(`rc_pole_${i}`);const q=v(`rq_pole_${i}`);if(c)rates.push({row:i+1,code:c,qty:q||'1',type:'pole_replacement'});}
+  for(let i=0;i<6;i++){const c=v(`rc_other_${i}`);const q=v(`rq_other_${i}`);if(c)rates.push({row:i+3,code:c,qty:q||'1',type:'additional'});}
+  return rates;
+}
+
+function saveSurvey(){
+  const ref=v('poleRef');if(!ref){toast('Pole reference is required');return;}
+  const s={id:Date.now().toString(),poleRef:ref,circuit:v('circuit'),poleType:v('poleType'),poleHeight:v('poleHeight'),proposedHeight:v('proposedHeight'),priority:v('priority'),condition:selectedCondition||'Not assessed',defects:[...selectedDefects],staysComplete:v('staysComplete'),stayWireOnly:v('stayWireOnly'),rateCodes:collectRates(),lat:v('lat'),lng:v('lng'),access:v('access'),ae:v('ae'),veg:v('veg'),lvhvPlant:v('lv'),notes:v('notes'),surveyor:v('surveyor'),date:v('surveyDate'),photos:currentPhotos.length,photoData:currentPhotos.map(p=>p.data),synced:false,savedAt:new Date().toISOString()};
+  surveys.unshift(s);save();
+  toast('✓ Survey saved — '+ref);
+  clearForm();switchTab('list');
+}
+
+function clearForm(){
+  ['poleRef','circuit','poleHeight','proposedHeight','lat','lng','notes','surveyor','lv','ae'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('poleType').value='';
+  document.getElementById('priority').value='P2';
+  document.getElementById('access').value='Open field';
+  document.getElementById('veg').value='No';
+  document.getElementById('staysComplete').value='';
+  document.getElementById('stayWireOnly').value='';
+  document.getElementById('surveyDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('rateSearch').value='';
+  for(let i=0;i<2;i++){const c=document.getElementById(`rc_pole_${i}`);const q=document.getElementById(`rq_pole_${i}`);if(c)c.value='';if(q)q.value='';}
+  for(let i=0;i<6;i++){const c=document.getElementById(`rc_other_${i}`);const q=document.getElementById(`rq_other_${i}`);if(c)c.value='';if(q)q.value='';}
+  filterRates();
+  selectedCondition='';selectedDefects=[];currentPhotos=[];
+  setCondition('');
+  document.querySelectorAll('.defect-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('gpsStatus').textContent='';
+  renderPhotoGrid();
+}
+
+function save(){localStorage.setItem('cpd_surveys',JSON.stringify(surveys));}
+
+function renderStats(){
+  const total=surveys.length,p1=surveys.filter(s=>s.priority==='P1').length,poor=surveys.filter(s=>s.condition==='Poor').length,unsync=surveys.filter(s=>!s.synced).length;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat"><div class="stat-val">${total}</div><div class="stat-lbl">Total</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--red)">${p1}</div><div class="stat-lbl">P1</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--amber)">${poor}</div><div class="stat-lbl">Poor</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--amber)">${unsync}</div><div class="stat-lbl">On device</div></div>`;
+}
+
+function filterList(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderList();
+}
+
+function renderList(){
+  renderStats();
+  let data=[...surveys];
+  if(currentFilter==='P1')data=data.filter(s=>s.priority==='P1');
+  else if(currentFilter==='P2')data=data.filter(s=>s.priority==='P2');
+  else if(currentFilter==='P3')data=data.filter(s=>s.priority==='P3');
+  else if(currentFilter==='Poor')data=data.filter(s=>s.condition==='Poor');
+  else if(currentFilter==='unsynced')data=data.filter(s=>!s.synced);
+  const c=document.getElementById('surveyList');
+  if(!data.length){c.innerHTML=`<div class="empty"><div class="empty-icon">📍</div><p>${surveys.length===0?'No surveys yet.<br>Tap New to start.':'No surveys match this filter.'}</p></div>`;return;}
+  const condCol=cond=>cond==='Poor'?'var(--red)':cond==='Fair'?'var(--amber)':'var(--green)';
+  c.innerHTML=data.map(s=>{
+    const pc=s.priority==='P1'?'p1':s.priority==='P2'?'p2':'p3';
+    const ratesStr=s.rateCodes&&s.rateCodes.length?s.rateCodes.map(r=>`${r.code}×${r.qty}`).join(', '):'';
+    return `<div class="survey-card ${pc}">
+      <div class="survey-card-top">
+        <div><span class="survey-ref">${s.poleRef}</span> <span class="survey-type">${s.poleType||''}</span></div>
+        <div class="badges"><span class="badge badge-${pc}">${s.priority}</span><span class="badge ${s.synced?'badge-sync':'badge-local'}">${s.synced?'Synced':'On device'}</span></div>
+      </div>
+      <div class="survey-meta">
+        <span>📅 ${s.date||'—'}</span>
+        <span>👤 ${s.surveyor||'—'}</span>
+        <span style="color:${condCol(s.condition)};font-weight:700">⚡ ${s.condition}</span>
+        <span>📍 ${s.lat&&s.lng?'GPS ✓':'No GPS'}</span>
+        ${s.poleHeight?`<span>📏 ${s.poleHeight}m${s.proposedHeight?` → ${s.proposedHeight}m`:''}</span>`:''}
+        ${s.staysComplete?`<span>🔗 Stays: ${s.staysComplete}</span>`:''}
+      </div>
+      ${s.defects&&s.defects.length?`<div style="font-size:12px;color:var(--red);margin-bottom:4px">⚠ ${s.defects.join(', ')}</div>`:''}
+      ${ratesStr?`<div class="survey-rates">📋 ${ratesStr}</div>`:''}
+      ${s.notes?`<div class="survey-notes">💬 ${s.notes}</div>`:''}
+      <div class="card-actions">
+        <button class="btn-sync" onclick="markSynced('${s.id}')">✓ Mark synced</button>
+        <button class="btn-del" onclick="deleteSurvey('${s.id}')">🗑 Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function markSynced(id){surveys=surveys.map(s=>s.id===id?{...s,synced:true}:s);save();renderList();toast('Marked as synced');}
+function deleteSurvey(id){if(!confirm('Delete this survey?'))return;surveys=surveys.filter(s=>s.id!==id);save();renderList();toast('Survey deleted');}
+
+function exportJSON(){
+  if(!surveys.length){toast('No surveys to export');return;}
+  const data=surveys.map(s=>{const c={...s};delete c.photoData;return c;});
+  dl('cpd_surveys_'+today()+'.json','application/json',JSON.stringify(data,null,2));
+  toast('JSON downloaded');
+}
+
+function exportCSV(){
+  if(!surveys.length){toast('No surveys to export');return;}
+  const base=['poleRef','circuit','poleType','poleHeight','proposedHeight','priority','condition','defects','staysComplete','stayWireOnly','lat','lng','access','veg','lvhvPlant','ae','notes','surveyor','date','photos','synced'];
+  const rh=[];for(let i=1;i<=8;i++){rh.push(`rate${i}_code`,`rate${i}_qty`);}
+  const hdr=[...base,...rh].join(',');
+  const rows=surveys.map(s=>{
+    const bv=base.map(c=>{let v=s[c]!==undefined?s[c]:'';if(Array.isArray(v))v=v.join('; ');if(typeof v==='string'&&(v.includes(',')||v.includes('"')||v.includes('\n')))v='"'+v.replace(/"/g,'""')+'"';return v??'';});
+    const rv=[];const rc=s.rateCodes||[];for(let i=0;i<8;i++){const r=rc[i];rv.push(r?r.code:'',r?r.qty:'');}
+    return [...bv,...rv].join(',');
+  });
+  dl('cpd_surveys_'+today()+'.csv','text/csv',[hdr,...rows].join('\n'));
+  toast('CSV downloaded');
+}
+
+function dl(filename,type,content){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=filename;a.click();
+}
+
+function today(){return new Date().toISOString().split('T')[0].replace(/-/g,'');}
+
+function clearAll(){
+  if(!confirm('Delete ALL surveys from this device?\n\nExport first — this cannot be undone.'))return;
+  surveys=[];save();renderList();toast('All surveys cleared');
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+init();
+</script>
+</body>
+</html>
